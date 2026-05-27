@@ -1,48 +1,83 @@
-# Exam #N: "Exam Title"
-## Student: s123456 LASTNAME FIRSTNAME 
+# Exam simulation: StudyPlan
+## Student
+- ID/name: fill with your official student data before submission.
+
+## How to run
+Server:
+
+```bash
+cd server
+npm install
+nodemon index.mjs
+```
+
+Client:
+
+```bash
+cd client
+npm install
+npm run dev
+```
+
+The React client runs on `http://localhost:5173` and calls the API server on `http://localhost:3001`.
 
 ## React Client Application Routes
-
-- Route `/`: page content and purpose
-- Route `/something/:param`: page content and purpose, param specification
-- ...
+- `/`: public course catalog; after login it also shows the study-plan workspace.
+- `/login`: controlled login form for Passport session authentication.
+- Any other path redirects to `/`.
 
 ## API Server
-
-- POST `/api/something`
-  - request parameters and request body content
-  - response body content
-- GET `/api/something`
-  - request parameters
-  - response body content
-- POST `/api/something`
-  - request parameters and request body content
-  - response body content
-- ...
+- `GET /api/courses`: public catalog, sorted by course name. Returns course code, name, credits, capacity, current enrollment, incompatibilities, and preparatory course.
+- `POST /api/sessions`: login. Body `{ "username": "...", "password": "..." }`. Returns safe user data.
+- `GET /api/sessions/current`: returns the authenticated user or `401`.
+- `DELETE /api/sessions/current`: logs out and destroys the session.
+- `GET /api/study-plan`: protected. Returns the current user's saved plan or `null`.
+- `PUT /api/study-plan`: protected. Replaces the saved plan. Body `{ "planType": "full-time|part-time", "courseCodes": ["01TXYOV"] }`.
+- `DELETE /api/study-plan`: protected. Deletes the current user's saved plan.
 
 ## Database Tables
+- `users`: student credentials with salted password hashes.
+- `courses`: official course catalog with credits, capacity, and one optional preparatory course.
+- `course_incompatibilities`: symmetric incompatible course pairs.
+- `study_plans`: one optional plan header per user, including the plan type.
+- `study_plan_courses`: selected persisted courses for each saved plan.
 
-- Table `users` - contains xx yy zz
-- Table `something` - contains ww qq ss
-- ...
+The SQLite database is `server/studyplan.sqlite`. If it is missing, the server creates and seeds it at startup.
 
 ## Main React Components
-
-- `ListOfSomething` (in `List.js`): component purpose and main functionality
-- `GreatButton` (in `GreatButton.js`): component purpose and main functionality
-- ...
-
-(only _main_ components, minor ones may be skipped)
+- `App`: loads session/catalog data, owns authenticated user, persisted plan, and draft plan state.
+- `HeaderNav`: shows app identity, login link, user identity, and logout action.
+- `CourseCatalog`: expandable catalog table with add eligibility and constraint details.
+- `StudyPlanPanel`: create/edit/save/cancel/delete workflow for the current student.
+- `LoginPage`: controlled form that calls `POST /api/sessions`.
 
 ## Screenshot
-
-![Screenshot](./img/screenshot.jpg)
+![Logged-in editing session](./img/screenshot.svg)
 
 ## Users Credentials
+All seeded users use password `password`.
 
-- username, password (plus any other requested info)
-- username, password (plus any other requested info)
+| Username | Name | Initial state |
+| --- | --- | --- |
+| `student1` | Ada Lovelace | No study plan |
+| `student2` | Grace Hopper | Part-time plan |
+| `student3` | Alan Turing | Full-time plan |
+| `student4` | Katherine Johnson | Part-time plan |
+| `student5` | Edsger Dijkstra | Full-time plan |
+
+At startup, `01TXYOV` and `01URSPD` are already at maximum capacity, which supports capacity-rule testing.
+
+## Design Choices
+- The backend uses Passport Local with HTTP-only session cookies because authentication must follow the WA1 course pattern.
+- SQL is isolated in DAO modules; Express routes handle HTTP validation, status codes, and response shapes.
+- Study-plan saving is transactional and revalidates credits, incompatibilities, preparatory constraints, duplicate codes, unknown courses, and capacity.
+- The frontend keeps a clear separation between the saved `studyPlan` and local `draftPlan`; cancel only discards client state.
+- `client/src/api.js` centralizes all fetch calls and always sends `credentials: 'include'`.
+
+## Known Limitations
+- The app is designed for desktop use, as allowed by the simulation text.
+- Registration and plan-type changes are intentionally omitted. To change type, delete the plan and create a new one.
+- Real-time updates are not implemented; capacity is rechecked by the server when saving.
 
 ## Use of AI Tools
-Briefly describe whether you used any AI tools (e.g., ChatGPT, GitHub Copilot, Claude) while working on this project, for which purposes (e.g., clarifying concepts, debugging, generating code), and how you verified or adapted their output.
-If you did not use any AI tools, simply state so.
+AI assistance was used to implement and verify the project from the provided exam simulation and design documents. The output was checked with client build/lint and API smoke tests.
